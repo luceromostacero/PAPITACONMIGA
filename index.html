@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Papita con Miga – App Web</title>
+  <!-- Fuentes -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Montserrat:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0d0d0f; --card:#15161a; --muted:#b8c1cc; --text:#f5f7fb;
+      --gold1:#CDAF63; --gold2:#F6E27A; --gold3:#D4AF37;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family: 'Montserrat', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow-x:hidden;
+      cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><polygon points="0,0 20,12 12,14" fill="%23D4AF37" stroke="%23907A20" stroke-width="0.6"/></svg>') 4 2, auto;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Header / Nav */
+    header{position:sticky; top:0; z-index:1000; backdrop-filter: blur(8px);
+      background:linear-gradient(90deg, rgba(212,175,55,.06), rgba(246,226,122,.02)); border-bottom:1px solid rgba(255,255,255,.04)}
+    .nav{max-width:1200px; margin:auto; display:flex; align-items:center; gap:14px; padding:10px 16px}
+    .brand{display:flex; align-items:center; gap:12px; text-decoration:none}
+    .brand img{width:44px; height:44px; border-radius:10px; object-fit:cover; background:#fff}
+    .logo-title{font-family:'Cinzel',serif; font-weight:900; background:linear-gradient(90deg,var(--gold2),var(--gold3)); -webkit-background-clip:text; color:transparent}
+    nav ul{list-style:none; display:flex; gap:8px; margin:0 0 0 auto; padding:0; flex-wrap:wrap}
+    nav a{color:var(--text); text-decoration:none; font-weight:700; padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.06)}
+    nav a:hover{background:#1c1e24}
+
+    /* Hero */
+    .hero{min-height:88vh; display:grid; place-items:center; padding:40px 16px}
+    .hero-inner{max-width:1200px; width:100%; display:grid; grid-template-columns:1.1fr .9fr; gap:24px; align-items:center}
+    .hero-card{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border-radius:20px; padding:26px}
+    .gold-title{font-family:'Cinzel',serif; font-weight:900; font-size:clamp(28px,4.6vw,56px);
+      background:linear-gradient(90deg,var(--gold2),var(--gold3)); -webkit-background-clip:text; color:transparent}
+    .lead{color:var(--muted)}
+    .btn{cursor:pointer; border:none; padding:12px 18px; border-radius:14px; font-weight:800}
+    .btn-primary{background:linear-gradient(90deg,var(--gold2),var(--gold3)); color:#241}
+    .btn-outline{background:transparent; color:var(--text); border:1px solid rgba(255,255,255,.08)}
+
+    /* splash */
+    .splash{position:fixed; inset:0; display:grid; place-items:center; background:rgba(0,0,0,.86); z-index:2200}
+    .splash h2{font-family:'Cinzel',serif; background:linear-gradient(90deg,var(--gold2),var(--gold3)); -webkit-background-clip:text; color:transparent; padding:16px 22px; border-radius:14px; text-shadow:0 0 22px rgba(212,175,55,.25)}
+    @keyframes fadeOutSplash{to{opacity:0; visibility:hidden}}
+    /* sparkle layer */
+    .sparkles{position:fixed; inset:0; pointer-events:none; z-index:2100}
+    .spark{position:absolute; width:6px; height:6px; border-radius:50%; background: radial-gradient(circle,var(--gold2),var(--gold3)); opacity:.9; filter:blur(.3px); animation: rise 10s linear infinite}
+    @keyframes rise{from{transform:translateY(0) scale(1)} to{transform:translateY(-120vh) scale(.6)}}
+
+    /* Sections */
+    section{max-width:1200px; margin:64px auto; padding:0 16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border-radius:18px; padding:18px; border:1px solid rgba(255,255,255,.04)}
+    h2.section-title{margin:0 0 12px; display:flex; align-items:center; gap:10px; font-size:clamp(20px,2.8vw,32px); font-family:'Cinzel',serif; color:var(--gold2)}
+    .two-col{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+    @media (max-width:900px){.two-col{grid-template-columns:1fr}}
+
+    /* small gold arrow (circle) used next to titles and images */
+    .small-gold-arrow{display:inline-grid; place-items:center; width:34px; height:34px; border-radius:50%;
+      background:linear-gradient(90deg,var(--gold2),var(--gold3)); box-shadow:0 6px 18px rgba(0,0,0,.22);}
+    .small-gold-arrow svg{Width:14px; height:14px; stroke:#3a2706; stroke-width:1.6; fill:none}
+
+    /* Image movement and styles */
+    img{max-width:100%; display:block}
+    .img-anim{border-radius:12px; transform:scale(1); transition:transform .6s ease, box-shadow .6s ease; animation: gentleZoom 12s ease-in-out infinite alternate}
+    @keyframes gentleZoom{from{transform:scale(1)} to{transform:scale(1.06) translateY(-1%)}}
+    .text-reveal{opacity:0; transform:translateY(12px); transition:all .7s ease}
+    .text-reveal.show{opacity:1; transform:none}
+
+    /* ---------- MODIFICACIÓN: Mostrar imágenes completas y pequeñas ---------- */
+    /* Ajusta height a 160px (más pequeño). Cambia si quieres miniaturas más grandes. */
+    .gallery{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+    /* Soportar tanto <div class="thumb-wrap"> como <figure class="thumb-wrap"> */
+    .gallery .thumb-wrap{
+      border-radius:12px;
+      overflow:hidden;
+      background:#0f1115;
+      height:160px;               /* <-- controla el tamaño de las miniaturas */
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;          /* para badges absolutas */
+      padding:8px;
+    }
+    /* Imagen NO recortada: se escala manteniendo proporción */
+    .gallery img{
+      max-width:100%;
+      max-height:100%;
+      width:auto;
+      height:auto;
+      object-fit:contain;         /* <-- muestra la imagen completa */
+      transition:transform .25s ease;
+    }
+    .gallery img:hover{transform:scale(1.04)}
+    .gallery figure{margin:0; display:flex; flex-direction:column; height:100%;}
+    .gallery figcaption{padding:8px; text-align:center; font-weight:700; color:var(--gold2); background:rgba(255,255,255,.03); border-top:1px solid rgba(255,255,255,.05); font-size:.9rem}
+
+    /* Si hay badge dentro (mini insignia en esquina) */
+    .gallery .thumb-badge{position:absolute; top:8px; right:8px; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(90deg,var(--gold2),var(--gold3)); box-shadow:0 8px 18px rgba(0,0,0,.25)}
+
+    /* Carousel: evitar recorte */
+    .carousel{position:relative; overflow:hidden; border-radius:12px}
+    .carousel-track{display:flex; transition:transform .6s ease}
+    .carousel img{width:100%; height:auto; object-fit:contain}
+
+    .ctrl{position:absolute; top:50%; transform:translateY(-50%); background:rgba(0,0,0,.45); color:#fff; border:none; width:44px; height:44px; border-radius:50%}
+    .prev{left:10px} .next{right:10px}
+    .dots{position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center; gap:8px}
+    .dot{width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.5)}
+    .dot.active{background:linear-gradient(90deg,var(--gold2),var(--gold3))}
+
+    /* video frame - dorado */
+    .video-frame{border:6px solid var(--gold2); border-radius:14px; overflow:hidden; box-shadow:0 12px 34px rgba(0,0,0,.4); display:inline-block; position:relative}
+    .video-overlay-play{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:84px; height:84px; border-radius:50%; background:linear-gradient(90deg,var(--gold2),var(--gold3)); display:grid; place-items:center; cursor:pointer; box-shadow:0 12px 34px rgba(0,0,0,.35)}
+    .video-frame .small-deco{position:absolute; right:-14px; top:8px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(90deg,var(--gold2),var(--gold3)); box-shadow:0 6px 18px rgba(0,0,0,.25)}
+
+    footer{padding:28px 16px; text-align:center; color:var(--muted); border-top:1px solid rgba(255,255,255,.04); margin-top:40px}
+  </style>
+</head>
+<body>
+  <!-- Splash dorado -->
+  <div class="splash" id="splash" aria-hidden="false">
+    <h2>✨ ¡Bienvenida/o! Celebramos el legado de la Papita con Miga ✨</h2>
+  </div>
+
+  <!-- Sparkles layer -->
+  <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+
+  <header>
+    <div class="nav">
+      <a class="brand" href="#inicio" aria-label="Ir a inicio">
+        <img src="img/logo.png" alt="Logo Municipalidad">
+        <div>
+          <div class="logo-title">Papita con Miga</div>
+          <div style="font-size:.8rem; color:var(--muted)">Orgullo de Casa Grande</div>
+        </div>
+      </a>
+
+      <nav>
+        <ul>
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#historia-papita">Historia</a></li>
+          <li><a href="#historia-manuela">Sra. Manuela</a></li>
+          <li><a href="#historia-teolinda">Sra. Teolinda</a></li>
+          <li><a href="#ordenanzas">Ordenanzas</a></li>
+          <li><a href="#ingredientes">Ingredientes</a></li>
+          <li><a href="#galerias">Galerías</a></li>
+          <li><a href="#guardianas">Guardianas</a></li>
+          <li><a href="#guardianes">Guardianes</a></li>
+          <li><a href="#actividades">Actividades</a></li>
+          <li><a href="#nombre">El nombre</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section id="inicio" class="hero">
+    <div class="hero-inner">
+      <div class="hero-card text-reveal">
+        <h1 class="gold-title">Papita con Miga — <br/>Orgullo de Casa Grande</h1>
+        <p class="lead">Tradición que alimenta el alma. Conoce su historia, sus guardianas y cómo preparar este tesoro culinario que une a nuestro pueblo.</p>
+        <div style="margin-top:18px; display:flex; gap:12px">
+          <a class="btn btn-primary" href="#historia-papita">Iniciar</a>
+          <a class="btn btn-outline" href="#galerias">Ver fotos</a>
+        </div>
+      </div>
+
+      <div class="hero-card" style="display:grid; place-items:center">
+        <div style="width:100%; border-radius:14px; overflow:hidden">
+          <img class="img-anim" src="img/papita sin fondo.png" alt="Papita con Miga">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bienvenida -->
+  <section id="bienvenida" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Bienvenida</h2>
+    <div class="card">
+      <p class="text-reveal">En esta aplicación encontrarás la esencia de un pueblo contada a través de su plato bandera. Recorre la historia, conoce a sus guardianas y aprende a preparar la Papita con Miga con todo el cariño grandeño. 💛</p>
+    </div>
+  </section>
+
+  <!-- Historia de la Papita -->
+  <section id="historia-papita" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Historia de la Papita con Miga</h2>
+    <div class="two-col">
+      <div class="card">
+        <p>En los amaneceres de 1940, cuando el canto del gallo apenas rompía el silencio y la bruma cubría los campos de caña, una mujer encendía la llama de una tradición que viviría para siempre. Doña Teolinda Vivo, en su casa de la calle Urubamba, removía con esmero un perol de cobre, mezclando ingredientes sencillos con el condimento más poderoso: su amor por su gente. Junto a ella, “El Mudito Jorge”, fiel compañero, empujaba la carretilla que cargaba las ollas llenas de calor y aroma. Paso a paso, recorrían el camino hacia La Ramada donde ahora es el colegio “Jorge Chávez”, frente por donde pasaba el tren y los obreros esperaban no solo un desayuno, sino un abrazo hecho comida. Así nació la Papita con Miga: de la humildad, del trabajo y del corazón de una mujer que, sin saberlo, cocinaba un pedazo eterno de la identidad de Casa Grande.</p>
+
+        <p>Este no es un plato cualquiera. Es el único y auténtico desayuno típico grandeño, una herencia sencilla y poderosa que ha sabido resistir al tiempo, llevando consigo el sabor de la historia, la solidaridad y el esfuerzo de su gente.</p>
+      </div>
+
+      <div class="card" style="display:grid; gap:12px">
+        <div style="position:relative">
+          <img class="img-anim" src="img/PLATO CENTRAL.jpg" alt="Perol de cobre y papas">
+          <div class="small-gold-arrow" style="position:absolute; right:12px; top:12px"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+ <!-- Ordenanzas -->
+<section id="ordenanzas" class="text-reveal">
+  <h2 class="section-title gold-title" style="display:flex; align-items:center; gap:10px;">
+    <!-- Logo Municipalidad -->
+    <img src="img/escudo.png" alt="Logo Municipalidad de Casa Grande" style="height:50px; width:auto;">
+    Ordenanzas
+  </h2>
+  <div class="card">
+    <p>Mediante la Ordenanza Municipal N° 077 - 2018 - MDCG, emitida el 07 de agosto de 2018, el Distrito de Casa Grande declaró oficialmente a la “Papita con Miga” como Plato Bandera del distrito, reconociendo su valor histórico, cultural y gastronómico en la identidad del pueblo azucarero.</p>
+    
+    <blockquote class="card" style="font-family:'Cinzel',serif">
+      “Declárese como PLATO BANDERA DISTRITAL a la ‘Papita con Miga’, por representar parte del legado culinario, símbolo de identidad y cultura popular del distrito de Casa Grande.”<br/>– Ordenanza N° 077-2018-MDCG
+    </blockquote>
+    
+    <p>Este reconocimiento promueve la preservación, difusión y orgullo de nuestra cocina tradicional como patrimonio del distrito.</p>
+  </div>
+</section>
+
+  <!-- Ingredientes y Preparación -->
+  <section id="ingredientes" class="text-reveal">
+    <h2 class="section-title gold-title">Ingredientes y Preparación</h2>
+    <div class="two-col">
+      <div class="card">
+        <h3 class="gold-title" style="font-size:1.4rem">Preparación de la <span class="emph">Miguita</span></h3>
+        <p><strong>Ingredientes:</strong></p>
+        <ul>
+          <li>½ litro de aceite</li>
+          <li>16 panes francés de pulso (pan del día anterior, desmenuzado)</li>
+          <li>¼ kilo de picadillo de chancho</li>
+          <li>Ají colorado panca molido (al gusto)</li>
+          <li>Azafrán molido (al gusto)</li>
+          <li>Ají amarillo panca molido (al gusto)</li>
+          <li>Sal al gusto</li>
+        </ul>
+        <p><strong>Preparación:</strong></p>
+        <ol>
+          <li>Remojar el pan y desmenuzar.</li>
+          <li>Mezclar con las frituras.</li>
+          <li>Freír el picadillo en un sartén (dorado y frito).</li>
+          <li>Agregar el ajo, ají amarillo, ají colorado, azafrán y dejar dorar.</li>
+          <li>Agregar sal y dejar hervir hasta que cocine, cuidando que no se pegue en la olla.</li>
+        </ol>
+        <p><em>Acompañamiento tradicional:</em> Una taza de café caliente y una ensalada de cebolla fresca.</p>
+      </div>
+      <div class="card">
+        <h3 class="gold-title" style="font-size:1.4rem">Preparación de la <span class="emph">Papita</span></h3>
+        <p><strong>Ingredientes:</strong></p>
+        <ul>
+          <li>2 kg de papa</li>
+          <li>¼ de picadillo de chancho</li>
+          <li>Ajo, azafrán molido al gusto</li>
+          <li>½ L de aceite</li>
+          <li>Ají colorado panca molido</li>
+          <li>Ají amarillo panca molido</li>
+          <li>Sal al gusto</li>
+        </ul>
+        <p><strong>Preparación:</strong></p>
+        <ol>
+          <li>Pelar y picar la papa en cuadritos pequeños.</li>
+          <li>Poner a sancochar en una olla con sal al gusto.</li>
+          <li>Hacer el aderezo con el picadillo y los ajíes.</li>
+          <li>Una vez cocinada la papa, mezclar con el aderezo (estar pendiente que no se pegue en la olla).</li>
+          <li>Servir bien caliente con ensalada de cebolla y café.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Imagen con marco dorado -->
+  <div style="text-align:center; margin-top:18px">
+    <div style="display:inline-block; border:5px solid gold; border-radius:12px; padding:4px; background:white; box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+      <img src="img/22.png" alt="Papita con Miga" style="width:250px; height:auto; border-radius:8px;">
+    </div>
+  </div>
+
+  <!-- Galerías por años -->
+  <section id="galerias" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Galerías (2023–2025)</h2>
+    <div class="card">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px">
+        <button class="btn btn-primary" data-year="2025">2025</button>
+        <button class="btn btn-outline" data-year="2024">2024</button>
+        <button class="btn btn-outline" data-year="2023">2023</button>
+        <button class="btn btn-outline" data-year="2022">2022</button>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </div>
+  </section>
+
+  <!-- Guardianas -->
+  <section id="guardianas" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Guardianas</h2>
+    <div class="card">
+        <p>Ellas no solo cocinan, protegen un legado. Con manos llenas de historia y corazones orgullosos, conservan el sabor auténtico de la Papita con Miga, transmitiendo de generación en generación la receta que nos une como casagrandinos. Son la fuerza silenciosa que mantiene viva nuestra identidad, recordándonos que cada bocado es también un pedazo de nuestra historia. Hoy con orgullo presentamos a las siguientes guardianas, quienes con su dedicación mantienen encendida la llama de esta tradición.</p>
+      <ul>
+        <li><strong>Teolinda Vigo Guarniz</strong> – Creadora del plato bandera – Año 1945</li>
+        <li><strong>Manuela Minchán de Corcuera</strong> – Fundadora de la narración del Plato Bandera – Año 2018</li>
+        <li><strong>Rosa Vigo Ortiz</strong> – Acompañó a difundir en TV – Año 2019</li>
+        <li><strong>Liliana de la Cruz Leivva</strong> – Acompañó a difundir en el gobierno regional</li>
+        <li><strong>Luzmila Izquierdo de Tafur</strong> – Año 2021 – Restaurant Mila</li>
+        <li><strong>Alejandra Vásquez Sánchez</strong> – Año 2022 – Santa Clara</li>
+        <li><strong>Mercedes Marines Mendo Quiróz</strong> – Año 2023 – Restaurant Mechita – URB. Santa Teresita Mz E, Lote 7</li>
+        <li><strong>Marlene Olinda Vigo Castillo de Huamán</strong> – Restaurante Sra. Vigo – URB. Víctor Raúl</li>
+      </p>
+
+      <!-- Miniaturas SIEMPRE visibles -->
+      <div id="thumbs-guardianas" style="margin-top:12px">
+        <div class="gallery">
+          <figure class="thumb-wrap">
+            <img src="img/papita.png" alt="Guardiana 2021">
+            <figcaption>Guardiana del año 2021</figcaption>
+          </figure>
+          <figure class="thumb-wrap">
+            <img src="img/gandora del 2022.png" alt="Guardiana 2022">
+            <figcaption>Guardiana del año 2022</figcaption>
+          </figure>
+          <figure class="thumb-wrap">
+            <img src="img/ganadora del 2023.jpg" alt="Guardiana 2023">
+            <figcaption>Guardiana del año 2023</figcaption>
+          </figure>
+          <figure class="thumb-wrap">
+            <img src="img/ganadora del 2024.png" alt="Guardiana 2024">
+            <figcaption>Guardiana del año 2024</figcaption>
+             </figure>
+          <figure class="thumb-wrap">
+            <img src="img/ganadoradora del  2025.png" alt="Guardiana 2025">
+            <figcaption>Guardiana del año 2024</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guardianes (solo miniaturas visibles) -->
+  <section id="guardianes" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Guardianes del legado</h2>
+    <div class="card">
+      <p>Años después, la tradición encontró nuevas manos que la cuidaron y la llevaron más lejos. La familia Bazán Cortegana, desde la Juguería Beto’s, se convirtió en guardiana de este tesoro culinario.</p>
+
+      <!-- Miniaturas SIEMPRE visibles -->
+      <div id="thumbs-guardianes" style="margin-top:12px">
+        <div class="gallery">
+          <figure class="thumb-wrap">
+            <img src="img/PUESTO 3.jpg" alt="Guardiana/Guardián 1">
+            <figcaption>RESTAURANTE MILA</figcaption>
+          </figure>
+          <figure class="thumb-wrap">
+            <img src="img/PUESTO 5.jpg" alt="Guardia 2">
+            <figcaption>Guardián/na del legado</figcaption>
+          </figure>
+          <figure class="thumb-wrap">
+            <img src="img/PUESTO2.jpg" alt="Guardia 3">
+            <figcaption>RESTAURANTE BETO'S</figcaption>
+          </figure>
+            </figure>
+          <figure class="thumb-wrap">
+            <img src="img/PUESTO 1.jpg" alt="Guardia 2">
+            <figcaption>Guardián/na del legado</figcaption>
+            </figure>
+          <figure class="thumb-wrap">
+            <img src="img/PUESTO 6.jpg" alt="Guardia 2">
+            <figcaption>JUGUERIA</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Historia de Manuela -->
+  <section id="historia-manuela" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Sra. Manuela</h2>
+    <div class="two-col">
+      <div class="card" style="text-align:justify">
+        <p>Considerada la narradora y protectora del plato típico, doña Manuela Minchán de Corcuera no solo contaba la historia de la Papita con Miga, la vivía en cada palabra y en cada gesto. Con su voz cargada de recuerdos, pintaba ante los oyentes el origen humilde y el significado profundo de este manjar casagrandino.</p>
+        <p>Ella fue, y sigue siendo en la memoria, la fundadora de la historia oral de este plato, tejiendo con paciencia el relato que ha pasado de boca en boca y de corazón en corazón.</p>
+        <p>Gracias a su amor y dedicación, la receta, su contexto y su esencia han llegado intactos hasta nosotros, como un tesoro que nos recuerda quiénes somos y de dónde venimos.</p>
+        <p>Se le reconoció y felicitó a la Sra. Manuela Minchán de Corcuera por su ardua labor que viene desempeñando y quien a través de sus experiencias vividas ha dado su aporte al origen e historia de la Papita con Miga.</p>
+      </div>
+      <div class="card"><img class="img-anim" src="img/MANUELA.jpg" alt="Sra. Manuela"></div>
+    </div>
+  </section>
+
+
+ <!-- Historia de Teolinda (con subtítulo Cañeros) -->
+  <section id="historia-teolinda" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Historia de la Sra. Teolinda</h2>
+    <div class="two-col">
+      <div class="card" style="text-align:justify">
+       <p>En 1940, en el corazón del distrito de Casa Grande, una mujer humilde, creativa y llena de amor por su gente encendió una llama que nunca se apagaría. Teolinda Vigo Guarniz tomó ingredientes sencillos y, con sus manos mágicas, les dio un alma: así nació la Papita con Miga, nuestro plato bandera, el sabor que hoy nos identifica ante el mundo.</p>
+        <p>Ella no solo cocinó, forjó un símbolo de identidad y orgullo. Cada hervor en su perol de cobre era un acto de amor, cada cucharada una promesa de fuerza para los obreros cañeros que, desde el amanecer, dejaban su sudor en los campos de caña.</p>
+        <p>En 1968, Teolinda dejó este mundo. Tenía apenas 13 años la joven Manuela Minchán de Corcuera, quien más tarde tomaría la posta como narradora y protectora de esta tradición. Aunque la creadora ya no estaba, su legado quedó vivo, latiendo en cada plato, en cada historia, en cada corazón casagrandino.</p>
+        <p>Hoy, al pronunciar su nombre, honramos a la mujer que convirtió la necesidad en arte, y el arte en un legado eterno. Teolinda Vigo Guarniz no murió, porque vive en cada Papita con Miga que compartimos, en cada sonrisa que provoca, y en el orgullo que sentimos de ser hijos de esta tierra.</p>
+        <p><em>Además:</em> En las madrugadas frías de Casa Grande, cuando el sol aún dormía y los cañeros ya se preparaban para la dura jornada, la Papita con Miga era mucho más que un desayuno: era fuerza, abrigo y esperanza. Práctica y económica, alimentaba el cuerpo y reconfortaba el alma, convirtiéndose en el motor silencioso que impulsaba a quienes trabajaban la tierra y la caña. Cada bocado era un recordatorio de resistencia y orgullo, una energía nacida del corazón del pueblo trabajador, que hasta hoy sigue latiendo en la memoria de nuestra tierra.</p>
+        <h3 style="font-family:'Cinzel',serif;color:var(--gold2);margin-top:12px">Los Cañeros de Casa Grande 🌾</h3>
+        <p style="color:var(--muted)">En las madrugadas frías de Casa Grande, cuando el sol aún dormía y los cañeros ya se preparaban para la dura jornada, la Papita con Miga era mucho más que un desayuno: era fuerza, abrigo y esperanza...</p>
+      </div>
+      <div class="card"><img class="img-anim" src="img/BONITO.png" alt="Teolinda"></div>
+    </div>
+  </section>
+
+  <!-- Actividades (fotos + video) -->
+  <section id="actividades" class="text-reveal">
+    <h2 class="section-title"><span class="small-gold-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Actividades que se realizan</h2>
+    <div class="card">
+      <ul>
+        <li><strong>JUEVES 14 DE AGOSTO</strong> Presentacion en el programa <strong>"Todo barato"</strong>Canal SOLTV, Trujillo</li>
+        <li><strong>JUEVES 14 DE AGOSTO</strong> Conferencia de prensa por el <strong>aniversario VII Aniversario de la Papita con Miga</strong> (Salón Municipal)</li>
+        <li><strong>VIERNES 15 DE AGOSTO</strong> Concursos del Plato Tipico<strong>"Sabos y Sazón de la Ppaita con Miga 2025"</strong>Plaza de Armas de Casa Grande </li>
+        <li><strong>SÁBADO 16 DE AGOSTO</strong> Conversatorio sobre el plato tipico PAPITA CON MIGA </li>
+        <li><strong>DOMINGO 17 DE AGOSTO</strong> Concurso en redes de la #Papitalovers </li>
+        <li><strong>LUNES 18 DE AGOSTO</strong> Entrega de premios a los gannadores MDCG </li>
+
+      </ul>
+
+      <div style="display:flex; gap:12px; margin-top:12px; flex-wrap:wrap">
+        <button class="btn btn-primary" id="open-activity-photos">Ver fotos</button>
+      </div>
+
+      <div id="activity-photos" style="display:none; margin-top:12px">
+        <div class="gallery">
+          <div class="thumb-wrap"><img src="img/tv.png" alt=""><div class="thumb-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.2"/></svg></div></div>
+          <div class="thumb-wrap"><img src="img/confe.png" alt=""><div class="thumb-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.2"/></svg></div></div>
+          <div class="thumb-wrap"><img src="img/jurados3.png" alt=""><div class="thumb-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.2"/></svg></div></div>
+        </div>
+      </div>
+
+     <div id="activity-video" style="display:none; margin-top:12px; text-align:center">
+  
+    
+
+ 
+
+    <!-- Decoración opcional -->
+    <div class="small-deco" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.4"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+
+ <!-- El nombre -->
+<section id="nombre" class="text-reveal">
+  <h2 class="section-title">
+    <span class="small-gold-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 12h16M14 6l6 6-6 6" stroke="#3a2706" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span> 
+    La Papita con Miga: su nombre
+  </h2>
+
+  <div class="card" style="text-align:justify">
+    <p>
+      La Papita con Miga no conoce otro nombre… y jamás lo conocerá. No es solo una forma de llamarla, es el eco de nuestra historia, el susurro de las abuelas que la cocinaban al amanecer y el canto silencioso de los obreros que encontraban en ella fuerza para enfrentar el día. En Casa Grande, pronunciar “Papita con Miga” es abrir la puerta de la memoria colectiva: es ver el perol de cobre brillando en el fuego, es sentir el aroma que se escapaba por las calles, es escuchar las risas y conversaciones que acompañaban cada preparación.
+    </p>
+    <p>
+      Este nombre es más que letras; es identidad, es orgullo y es herencia. Cambiarlo sería como borrar un capítulo entero de nuestra historia, como romper el hilo invisible que une a quienes la prepararon hace décadas con quienes la disfrutan hoy. La Papita con Miga es y será siempre la misma, porque su nombre no es una etiqueta, es un corazón que late al ritmo de Casa Grande, un legado que se pronuncia con respeto, amor y gratitud.
+    </p>
+  </div>
+
+  <!-- Enlaces de actividades -->
+  <div class="card" style="margin-top:15px; text-align:center">
+    <p><strong>Les compartimos algunos enlaces de las actividades realizadas:</strong></p>
+    <ul style="list-style:none; padding:0;">
+      <li><a href="https://web.facebook.com/share/v/1B4XCbykSA/" target="_blank"> Actividad 1: Canal SOLTV</a></li>
+      <li><a href="https://web.facebook.com/share/v/1AvVyAbXt9/" target="_blank"> Actividad 2: Concurso de la Papita con Miga</a></li>
+      <li><a href="https://web.facebook.com/share/v/1Aq32FzSUe/" target="_blank"> Actividad 3: Sellecion de Guardiana</a></li>
+    </ul>
+  </div>
+</section>
+
+
+  <footer>
+    Hecho con 💛 para Casa Grande — <span style="color:var(--gold2); font-weight:700">Papita con Miga</span>
+  </footer>
+
+  <script>
+    // Simple reveal on scroll for text blocks
+    const revealEls = document.querySelectorAll('.text-reveal');
+    const io = new IntersectionObserver(entries=>{
+      entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('show');});
+    }, {threshold:.12});
+    revealEls.forEach(el=>io.observe(el));
+
+    // Small sparkles generator (visual)
+    const sparkWrap = document.getElementById('sparkles');
+    function createSpark(){
+      const s = document.createElement('div');
+      s.className = 'spark';
+      const left = Math.random()*100;
+      s.style.left = left+'%';
+      s.style.bottom = '-10px';
+      s.style.width = s.style.height = (Math.random()*6+2)+'px';
+      s.style.animationDuration = (Math.random()*12+8)+'s';
+      sparkWrap.appendChild(s);
+      setTimeout(()=> s.remove(), (Math.random()*12+8)*1000);
+    }
+    for(let i=0;i<20;i++) createSpark();
+    setInterval(createSpark, 350);
+
+    // Gallery by year (placeholder images)
+    const gallery = document.getElementById('gallery');
+    const byYear = {
+      2025:[ 'img/FIESTA 2025.png', 'img/FIESTA 2025.1.png', 'img/FIESTA 2025.2.png' ],
+      2024:[ 'img/FIESTA 2024.jpg', 'img/FIESTA 2024.1.jpg', 'img/FIESTA 2024.4.jpg' ],
+      2023:[ 'img/FIESTA 202023..jpg', 'img/FIESTA 200023.2.jpg', 'img/FIESTA 20023.5..jpg' ],
+      2022:[ 'img/FIESTA 2023.jpg', 'img/FIESTA 2023.4.jpg', 'img/FIESTA 2023.3.jpg' ]
+    };
+    function renderYear(y){
+      gallery.innerHTML='';
+      (byYear[y] || []).forEach(src=>{
+        const fig = document.createElement('figure');
+        fig.className = 'thumb-wrap';
+        const img = document.createElement('img');
+        img.src = src; img.alt = 'Galería '+y; img.loading='lazy';
+        const cap = document.createElement('figcaption');
+        cap.textContent = 'Año '+y;
+        fig.appendChild(img); fig.appendChild(cap);
+        gallery.appendChild(fig);
+      })
+    }
+    renderYear(2025);
+    document.querySelectorAll('[data-year]').forEach(b=>{
+      b.addEventListener('click', ()=> {
+        document.querySelectorAll('[data-year]').forEach(x=>x.classList.remove('btn-primary'));
+        b.classList.add('btn-primary');
+        renderYear(b.dataset.year);
+      })
+    });
+
+    // Buttons that might not be present won't break
+    document.getElementById('open-carru-guardianas')?.addEventListener('click', ()=> {});
+    document.getElementById('open-thumbs-guardianas')?.addEventListener('click', ()=> {});
+    document.getElementById('open-carru-guardianes')?.addEventListener('click', ()=> {});
+    document.getElementById('open-thumbs-guardianes')?.addEventListener('click', ()=> {});
+
+
+    // Activities
+    function toggleShow(id){ const el = document.getElementById(id); if(!el) return; el.style.display = el.style.display==='block' ? 'none' : 'block'; }
+    document.getElementById('open-activity-photos')?.addEventListener('click', ()=> toggleShow('activity-photos'));
+    document.getElementById('open-activity-video')?.addEventListener('click', ()=> toggleShow('activity-video'));
+
+    // Video overlay actividades
+    const overlayAct = document.getElementById('overlay-play-act');
+    const videoAct = document.getElementById('video-activity');
+    overlayAct?.addEventListener('click', ()=> { if(videoAct){ videoAct.play(); overlayAct.style.display='none'; }});
+    videoAct?.addEventListener('play', ()=> { overlayAct.style.display='none'; });
+    videoAct?.addEventListener('pause', ()=> { overlayAct.style.display='grid'; });
+
+    // Remove splash after 4s and fade
+    setTimeout(()=> {
+      const s = document.getElementById('splash');
+      if(!s) return;
+      s.style.transition = 'opacity .6s ease';
+      s.style.opacity = '0';
+      setTimeout(()=> s.remove(), 700);
+    }, 3200);
+
+  </script>
+</body>
+</html>
